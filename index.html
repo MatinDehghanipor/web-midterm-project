@@ -10,9 +10,9 @@
 <body>
   <main class="container">
     <header><h1>هوای شهر من</h1><p>وضعیت آب‌وهوای شهر مورد نظر خود را ببینید.</p></header>
-    <form id="search-form" novalidate>
+    <form id="search-form" novalidate aria-busy="false">
       <label for="city-input">نام شهر</label>
-      <div class="search-row"><input id="city-input" placeholder="مثلاً تبریز یا Tabriz" autocomplete="off"><button id="search-button" type="submit">جستجو</button></div>
+      <div class="search-row"><input id="city-input" type="text" required placeholder="مثلاً تبریز یا Tabriz" autocomplete="off"><button id="search-button" type="submit">جستجو</button></div>
     </form>
     <p id="message" role="status" aria-live="polite" hidden></p>
     <section id="city-results" hidden><h2>شهر مورد نظر را انتخاب کنید</h2><ul id="city-list"></ul></section>

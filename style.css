@@ -39,5 +39,26 @@ dd { margin: 0; font-weight: bold; }
 .forecast-card dt { color: #46627c; }
 .forecast-card dd { margin: 0 0 6px; }
 .forecast-card dd:last-child { margin-bottom: 0; }
-/* Mobile layout */
-@media (max-width: 599px) { .forecast-grid, .weather-details { grid-template-columns: 1fr; } .weather-card { padding: 16px; } .weather-main { gap: 12px; } .temperature { font-size: 2.4rem; } #weather-icon { font-size: 3rem; } }
+/* Loading, validation and long text without horizontal overflow */
+#message.loading { background: #e0edf8; color: #17324d; }
+input[aria-invalid="true"] { border-color: #b83232; }
+input:disabled { opacity: .7; }
+#message, #city-name, #city-list button, .weather-details div { overflow-wrap: anywhere; min-width: 0; }
+.weather-main { flex-wrap: wrap; text-align: center; }
+.weather-main > div { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+/* Intermediate widths: keep forecast cards readable */
+@media (min-width: 600px) and (max-width: 899px) {
+  .forecast-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Mobile layout: one forecast card per row and a stacked search form */
+@media (width < 600px) {
+  .forecast-grid, .weather-details { grid-template-columns: minmax(0, 1fr); }
+  .search-row { flex-direction: column; }
+  .search-row input, .search-row button { width: 100%; }
+  .weather-card { padding: 16px; }
+  .weather-main { gap: 12px; }
+  .temperature { font-size: 2.4rem; }
+  #weather-icon { font-size: 3rem; }
+  .forecast-card { padding: 14px; }
+  .forecast-card dl { font-size: .95rem; }
+}

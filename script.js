@@ -8,6 +8,8 @@ const currentCard = document.querySelector('#current-weather');
 const forecastSection = document.querySelector('#forecast');
 const forecastList = document.querySelector('#forecast-list');
 let selectedCity = null;
+let isLoading = false;
+const REQUEST_TIMEOUT = 15000;
 const CACHE_TTL = 30 * 60 * 1000;
 const CACHE_PREFIX = 'weather:v1:';
 
@@ -35,18 +37,45 @@ function showMessage(text = '', type = '') {
 
 // Prevent duplicate requests while either API is pending.
 function setLoading(loading) {
+  isLoading = loading;
+  form.setAttribute('aria-busy', String(loading));
+  results.setAttribute('aria-busy', String(loading));
+  input.disabled = loading;
   searchButton.disabled = loading;
   searchButton.textContent = loading ? 'در حال دریافت…' : 'جستجو';
   cityList.querySelectorAll('button').forEach(button => { button.disabled = loading; });
 }
 
+// Request JSON with a time limit covering both the response and its body.
+async function requestJson(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) throw new Error('HTTP error');
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Clear the previous weather so partial or unrelated results cannot remain visible.
+function clearWeather() {
+  currentCard.hidden = true;
+  forecastSection.hidden = true;
+  forecastList.replaceChildren();
+}
+
 // Retrieve up to five matching cities in Persian.
 async function searchCities(name) {
   const params = new URLSearchParams({ name, count: '5', language: 'fa' });
-  const response = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${params}`);
-  if (!response.ok) throw new Error('Geocoding request failed');
-  const data = await response.json();
-  return Array.isArray(data.results) ? data.results.slice(0, 5) : [];
+  const data = await requestJson(`https://geocoding-api.open-meteo.com/v1/search?${params}`);
+  if (!data || typeof data !== 'object' || Array.isArray(data) || data.error) throw new Error('Invalid search response');
+  if (data.results === undefined) return [];
+  if (!Array.isArray(data.results)) throw new Error('Invalid search results');
+  return data.results.filter(city => city && typeof city.name === 'string' &&
+    Number.isFinite(city.latitude) && Math.abs(city.latitude) <= 90 &&
+    Number.isFinite(city.longitude) && Math.abs(city.longitude) <= 180).slice(0, 5);
 }
 
 // Display matching city names safely using textContent.
@@ -73,9 +102,7 @@ async function fetchWeather(lat, lon) {
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
     timezone: 'auto', forecast_days: '7'
   });
-  const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
-  if (!response.ok) throw new Error('Forecast request failed');
-  const data = await response.json();
+  const data = await requestJson(`https://api.open-meteo.com/v1/forecast?${params}`);
   if (!isValidWeatherData(data)) throw new Error('Invalid weather response');
   return data;
 }
@@ -88,8 +115,12 @@ function getCacheKey(lat, lon) {
 // Check the fields required by both weather renderers before using a cached response.
 function isValidWeatherData(data) {
   const fields = ['time', 'weather_code', 'temperature_2m_max', 'temperature_2m_min', 'precipitation_probability_max'];
+  const currentFields = ['temperature_2m', 'apparent_temperature', 'relative_humidity_2m', 'wind_speed_10m', 'weather_code'];
   return !!data?.current && [0, 1].includes(data.current.is_day) &&
-    fields.every(field => Array.isArray(data.daily?.[field]) && data.daily[field].length >= 7);
+    currentFields.every(field => data.current[field] === null || Number.isFinite(data.current[field])) &&
+    fields.every(field => Array.isArray(data.daily?.[field]) && data.daily[field].length >= 7) &&
+    data.daily.time.slice(0, 7).every(date => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date))) &&
+    fields.filter(field => field !== 'time').every(field => data.daily[field].slice(0, 7).every(value => value === null || Number.isFinite(value)));
 }
 
 // Read a valid cache entry and calculate its age; storage failures count as misses.
@@ -184,14 +215,13 @@ function renderForecast(data) {
 }
 
 // Fetch and render weather after a city is selected.
-async function selectCity(city) {
+async function selectCity(city, fromSearch = false) {
+  if (isLoading && !fromSearch) return;
   selectedCity = city;
   results.hidden = true;
-  currentCard.hidden = true;
-  forecastSection.hidden = true;
-  forecastList.replaceChildren();
+  clearWeather();
   setLoading(true);
-  showMessage('در حال دریافت وضعیت هوا…');
+  showMessage('در حال دریافت وضعیت هوا…', 'loading');
   try {
     const { latitude, longitude } = city;
     const cached = getCachedWeather(latitude, longitude);
@@ -205,7 +235,10 @@ async function selectCity(city) {
       showMessage();
     }
   } catch (error) {
-    showMessage('دریافت وضعیت هوا ناموفق بود. دوباره تلاش کنید.', 'error');
+    clearWeather();
+    selectedCity = null;
+    if (cityList.children.length) results.hidden = false;
+    showMessage(error.name === 'AbortError' ? 'زمان دریافت وضعیت هوا به پایان رسید. دوباره تلاش کنید.' : 'دریافت وضعیت هوا ناموفق بود. دوباره تلاش کنید.', 'error');
   } finally {
     setLoading(false);
   }
@@ -214,25 +247,37 @@ async function selectCity(city) {
 // Handle form submission without refreshing the page.
 async function handleSearch(event) {
   event.preventDefault();
-  if (searchButton.disabled) return;
+  if (isLoading) return;
   const name = input.value.trim();
-  if (!name) { showMessage('لطفاً نام شهر را وارد کنید.', 'error'); return; }
+  if (!name) {
+    showMessage('لطفاً نام شهر را وارد کنید.', 'error');
+    input.setAttribute('aria-invalid', 'true');
+    input.focus();
+    return;
+  }
+  input.removeAttribute('aria-invalid');
   results.hidden = true;
-  currentCard.hidden = true;
-  forecastSection.hidden = true;
-  forecastList.replaceChildren();
+  cityList.replaceChildren();
+  clearWeather();
   selectedCity = null;
   setLoading(true);
-  showMessage('در حال جستجوی شهر…');
+  showMessage('در حال جستجوی شهر…', 'loading');
   try {
     const cities = await searchCities(name);
     if (!cities.length) showMessage('شهری با این نام پیدا نشد', 'error');
-    else if (cities.length === 1) await selectCity(cities[0]);
+    else if (cities.length === 1) await selectCity(cities[0], true);
     else { renderCityResults(cities); showMessage(); }
   } catch (error) {
-    showMessage('جستجوی شهر ناموفق بود. اتصال اینترنت را بررسی کنید.', 'error');
+    showMessage(error.name === 'AbortError' ? 'زمان جستجوی شهر به پایان رسید. دوباره تلاش کنید.' : 'جستجوی شهر ناموفق بود. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.', 'error');
   } finally {
     setLoading(false);
   }
 }
+// Remove the empty-input warning when the user starts correcting the value.
+input.addEventListener('input', () => {
+  if (input.hasAttribute('aria-invalid') && input.value.trim()) {
+    input.removeAttribute('aria-invalid');
+    showMessage();
+  }
+});
 form.addEventListener('submit', handleSearch);
