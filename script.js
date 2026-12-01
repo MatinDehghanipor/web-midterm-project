@@ -5,9 +5,11 @@ const message = document.querySelector('#message');
 const results = document.querySelector('#city-results');
 const cityList = document.querySelector('#city-list');
 const currentCard = document.querySelector('#current-weather');
+const forecastSection = document.querySelector('#forecast');
+const forecastList = document.querySelector('#forecast-list');
 let selectedCity = null;
 
-// Shared WMO code mapping for current weather and future daily cards.
+// Shared WMO code mapping for current weather and daily forecast cards.
 const weatherGroups = [
   [[0], 'صاف', '☀️'], [[1, 2], 'کمی ابری', '⛅'], [[3], 'ابری', '☁️'],
   [[45, 48], 'مه', '🌫️'], [[51, 53, 55, 56, 57], 'نم‌نم باران', '🌦️'],
@@ -97,15 +99,66 @@ function renderCurrentWeather(city, data) {
   currentCard.hidden = false;
 }
 
+// Format the city's calendar date without shifting it to the browser timezone.
+function getDayName(date, index) {
+  if (index === 0) return 'امروز';
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString('fa-IR', {
+    weekday: 'long', timeZone: 'UTC'
+  });
+}
+
+// Build seven daily cards from the parallel arrays returned by Open-Meteo.
+function renderForecast(data) {
+  const daily = data.daily;
+  const units = data.daily_units || {};
+  const fields = ['time', 'weather_code', 'temperature_2m_max', 'temperature_2m_min', 'precipitation_probability_max'];
+  if (!daily || fields.some(field => !Array.isArray(daily[field]) || daily[field].length < 7)) {
+    throw new Error('Invalid daily forecast response');
+  }
+  const fragment = document.createDocumentFragment();
+  for (let i = 0; i < 7; i++) {
+    const info = getWeatherInfo(daily.weather_code[i]);
+    const card = document.createElement('article');
+    card.className = 'forecast-card';
+    const day = document.createElement('h3');
+    day.textContent = getDayName(daily.time[i], i);
+    const icon = document.createElement('span');
+    icon.className = 'forecast-icon';
+    icon.setAttribute('role', 'img');
+    icon.setAttribute('aria-label', info.description);
+    icon.textContent = info.icon;
+    const details = document.createElement('dl');
+    const values = [
+      ['بیشینه', formatValue(daily.temperature_2m_max[i], units.temperature_2m_max || '°C')],
+      ['کمینه', formatValue(daily.temperature_2m_min[i], units.temperature_2m_min || '°C')],
+      ['احتمال بارش', formatValue(daily.precipitation_probability_max[i], units.precipitation_probability_max || '%')]
+    ];
+    for (const [label, value] of values) {
+      const term = document.createElement('dt');
+      term.textContent = label;
+      const description = document.createElement('dd');
+      description.textContent = value;
+      details.append(term, description);
+    }
+    card.append(day, icon, details);
+    fragment.append(card);
+  }
+  forecastList.replaceChildren(fragment);
+  forecastSection.hidden = false;
+}
+
 // Fetch and render weather after a city is selected.
 async function selectCity(city) {
   selectedCity = city;
   results.hidden = true;
   currentCard.hidden = true;
+  forecastSection.hidden = true;
+  forecastList.replaceChildren();
   setLoading(true);
   showMessage('در حال دریافت وضعیت هوا…');
   try {
     const data = await fetchWeather(city.latitude, city.longitude);
+    renderForecast(data);
     renderCurrentWeather(city, data);
     showMessage();
   } catch (error) {
@@ -123,6 +176,8 @@ async function handleSearch(event) {
   if (!name) { showMessage('لطفاً نام شهر را وارد کنید.', 'error'); return; }
   results.hidden = true;
   currentCard.hidden = true;
+  forecastSection.hidden = true;
+  forecastList.replaceChildren();
   selectedCity = null;
   setLoading(true);
   showMessage('در حال جستجوی شهر…');
