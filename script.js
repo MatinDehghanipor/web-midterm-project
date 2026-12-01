@@ -7,11 +7,110 @@ const cityList = document.querySelector('#city-list');
 const currentCard = document.querySelector('#current-weather');
 const forecastSection = document.querySelector('#forecast');
 const forecastList = document.querySelector('#forecast-list');
+const recentSection = document.querySelector('#recent-cities');
+const recentList = document.querySelector('#recent-list');
+const unitToggle = document.querySelector('#unit-toggle');
 let selectedCity = null;
+let displayedWeather = null;
+let displayedStale = false;
 let isLoading = false;
 const REQUEST_TIMEOUT = 15000;
 const CACHE_TTL = 30 * 60 * 1000;
 const CACHE_PREFIX = 'weather:v1:';
+const UNIT_KEY = 'weather:unit';
+const RECENT_KEY = 'weather:recent';
+let temperatureUnit = readPreference(UNIT_KEY, 'C') === 'F' ? 'F' : 'C';
+let recentCities = loadRecentCities();
+
+// Read a preference safely when storage is unavailable or malformed.
+function readPreference(key, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+  } catch (error) {
+    return fallback;
+  }
+}
+
+// Persist a preference without interrupting the app on storage failures.
+function savePreference(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    // The preference remains usable for the current page session.
+  }
+}
+
+// Restore only valid, distinct recent cities, keeping the five newest.
+function loadRecentCities() {
+  const saved = readPreference(RECENT_KEY, []);
+  if (!Array.isArray(saved)) return [];
+  const seen = new Set();
+  return saved.filter(city => {
+    if (!city || typeof city.name !== 'string' || !city.name.trim() ||
+        !Number.isFinite(city.latitude) || Math.abs(city.latitude) > 90 ||
+        !Number.isFinite(city.longitude) || Math.abs(city.longitude) > 180) return false;
+    const key = getCacheKey(city.latitude, city.longitude);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 5);
+}
+
+// Display recent cities as direct forecast shortcuts, without geocoding.
+function renderRecentCities() {
+  recentList.replaceChildren();
+  for (const city of recentCities) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = [city.name, city.admin1, city.country].filter(Boolean).join('، ');
+    button.disabled = isLoading;
+    // Open the saved coordinates directly.
+    button.addEventListener('click', () => {
+      if (isLoading) return;
+      input.value = city.name;
+      input.removeAttribute('aria-invalid');
+      cityList.replaceChildren();
+      selectCity(city);
+    });
+    recentList.append(button);
+  }
+  recentSection.hidden = !recentCities.length;
+}
+
+// Move a successfully viewed city to the front and save at most five cities.
+function rememberCity(city) {
+  const key = getCacheKey(city.latitude, city.longitude);
+  recentCities = [city, ...recentCities.filter(item =>
+    getCacheKey(item.latitude, item.longitude) !== key)].slice(0, 5);
+  savePreference(RECENT_KEY, recentCities);
+  renderRecentCities();
+}
+
+// Convert raw Celsius readings only for display, keeping cached data unchanged.
+function formatTemperature(value) {
+  if (!Number.isFinite(value)) return 'نامشخص';
+  return formatValue(temperatureUnit === 'F' ? value * 9 / 5 + 32 : value,
+    temperatureUnit === 'F' ? '°F' : '°C');
+}
+
+// Synchronize the toggle label and its accessible state with the selected unit.
+function updateUnitToggle() {
+  const fahrenheit = temperatureUnit === 'F';
+  unitToggle.textContent = fahrenheit ? 'تغییر به سلسیوس (°C)' : 'تغییر به فارنهایت (°F)';
+  unitToggle.setAttribute('aria-pressed', String(fahrenheit));
+}
+
+// Change the unit locally and redraw both cards without an API request.
+function toggleTemperatureUnit() {
+  if (isLoading) return;
+  temperatureUnit = temperatureUnit === 'C' ? 'F' : 'C';
+  savePreference(UNIT_KEY, temperatureUnit);
+  updateUnitToggle();
+  if (selectedCity && displayedWeather) {
+    renderForecast(displayedWeather, displayedStale);
+    renderCurrentWeather(selectedCity, displayedWeather);
+  }
+}
 
 // Shared WMO code mapping for current weather and daily forecast cards.
 const weatherGroups = [
@@ -44,6 +143,8 @@ function setLoading(loading) {
   searchButton.disabled = loading;
   searchButton.textContent = loading ? 'در حال دریافت…' : 'جستجو';
   cityList.querySelectorAll('button').forEach(button => { button.disabled = loading; });
+  recentList.querySelectorAll('button').forEach(button => { button.disabled = loading; });
+  unitToggle.disabled = loading;
 }
 
 // Request JSON with a time limit covering both the response and its body.
@@ -61,6 +162,8 @@ async function requestJson(url) {
 
 // Clear the previous weather so partial or unrelated results cannot remain visible.
 function clearWeather() {
+  displayedWeather = null;
+  displayedStale = false;
   currentCard.hidden = true;
   forecastSection.hidden = true;
   forecastList.replaceChildren();
@@ -100,7 +203,7 @@ async function fetchWeather(lat, lon) {
     latitude: lat, longitude: lon,
     current: 'temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day',
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
-    timezone: 'auto', forecast_days: '7'
+    timezone: 'auto', forecast_days: '7', temperature_unit: 'celsius'
   });
   const data = await requestJson(`https://api.open-meteo.com/v1/forecast?${params}`);
   if (!isValidWeatherData(data)) throw new Error('Invalid weather response');
@@ -124,12 +227,12 @@ function isValidWeatherData(data) {
 }
 
 // Read a valid cache entry and calculate its age; storage failures count as misses.
-function getCachedWeather(lat, lon) {
+function getCachedWeather(lat, lon, allowExpired = false) {
   try {
     const entry = JSON.parse(localStorage.getItem(getCacheKey(lat, lon)));
     if (!entry || !Number.isFinite(entry.timestamp) || !isValidWeatherData(entry.data)) return null;
     const age = Date.now() - entry.timestamp;
-    if (age < 0 || age >= CACHE_TTL) return null;
+    if (age < 0 || (!allowExpired && age >= CACHE_TTL)) return null;
     return { data: entry.data, ageMinutes: Math.floor(age / 60000) };
   } catch (error) {
     return null;
@@ -156,8 +259,8 @@ function renderCurrentWeather(city, data) {
   const units = data.current_units || {};
   const info = getWeatherInfo(current.weather_code);
   document.querySelector('#city-name').textContent = [city.name, city.country].filter(Boolean).join('، ');
-  document.querySelector('#temperature').textContent = formatValue(current.temperature_2m, units.temperature_2m || '°C');
-  document.querySelector('#apparent-temperature').textContent = formatValue(current.apparent_temperature, units.apparent_temperature || '°C');
+  document.querySelector('#temperature').textContent = formatTemperature(current.temperature_2m);
+  document.querySelector('#apparent-temperature').textContent = formatTemperature(current.apparent_temperature);
   document.querySelector('#humidity').textContent = formatValue(current.relative_humidity_2m, units.relative_humidity_2m || '%');
   document.querySelector('#wind-speed').textContent = formatValue(current.wind_speed_10m, units.wind_speed_10m || 'km/h');
   document.querySelector('#weather-description').textContent = info.description;
@@ -167,15 +270,15 @@ function renderCurrentWeather(city, data) {
 }
 
 // Format the city's calendar date without shifting it to the browser timezone.
-function getDayName(date, index) {
-  if (index === 0) return 'امروز';
+function getDayName(date, index, stale = false) {
+  if (index === 0 && !stale) return 'امروز';
   return new Date(`${date}T00:00:00Z`).toLocaleDateString('fa-IR', {
     weekday: 'long', timeZone: 'UTC'
   });
 }
 
 // Build seven daily cards from the parallel arrays returned by Open-Meteo.
-function renderForecast(data) {
+function renderForecast(data, stale = false) {
   const daily = data.daily;
   const units = data.daily_units || {};
   const fields = ['time', 'weather_code', 'temperature_2m_max', 'temperature_2m_min', 'precipitation_probability_max'];
@@ -188,7 +291,10 @@ function renderForecast(data) {
     const card = document.createElement('article');
     card.className = 'forecast-card';
     const day = document.createElement('h3');
-    day.textContent = getDayName(daily.time[i], i);
+    day.textContent = getDayName(daily.time[i], i, stale);
+    if (stale) {
+      day.textContent += ' — ' + new Date(`${daily.time[i]}T00:00:00Z`).toLocaleDateString('fa-IR', { timeZone: 'UTC' });
+    }
     const icon = document.createElement('span');
     icon.className = 'forecast-icon';
     icon.setAttribute('role', 'img');
@@ -196,8 +302,8 @@ function renderForecast(data) {
     icon.textContent = info.icon;
     const details = document.createElement('dl');
     const values = [
-      ['بیشینه', formatValue(daily.temperature_2m_max[i], units.temperature_2m_max || '°C')],
-      ['کمینه', formatValue(daily.temperature_2m_min[i], units.temperature_2m_min || '°C')],
+      ['بیشینه', formatTemperature(daily.temperature_2m_max[i])],
+      ['کمینه', formatTemperature(daily.temperature_2m_min[i])],
       ['احتمال بارش', formatValue(daily.precipitation_probability_max[i], units.precipitation_probability_max || '%')]
     ];
     for (const [label, value] of values) {
@@ -225,15 +331,33 @@ async function selectCity(city, fromSearch = false) {
   try {
     const { latitude, longitude } = city;
     const cached = getCachedWeather(latitude, longitude);
-    const data = cached ? cached.data : await fetchWeather(latitude, longitude);
-    renderForecast(data);
-    renderCurrentWeather(city, data);
+    let data;
+    let stale = null;
     if (cached) {
+      data = cached.data;
+    } else {
+      try {
+        data = await fetchWeather(latitude, longitude);
+      } catch (error) {
+        // Use only the same city's valid historical response if refreshing fails.
+        stale = getCachedWeather(latitude, longitude, true);
+        if (!stale) throw error;
+        data = stale.data;
+      }
+    }
+    renderForecast(data, Boolean(stale));
+    renderCurrentWeather(city, data);
+    displayedStale = Boolean(stale);
+    displayedWeather = data;
+    if (stale) {
+      showMessage(`دادهٔ قدیمی؛ به‌روزرسانی ناموفق بود. اطلاعات ${stale.ageMinutes.toLocaleString('fa-IR')} دقیقه پیش نمایش داده می‌شود.`, 'stale');
+    } else if (cached) {
       showMessage(`داده از حافظه موقت آمده است؛ ${cached.ageMinutes.toLocaleString('fa-IR')} دقیقه پیش دریافت شده.`, 'cache');
     } else {
       saveCachedWeather(latitude, longitude, data);
       showMessage();
     }
+    rememberCity(city);
   } catch (error) {
     clearWeather();
     selectedCity = null;
@@ -281,3 +405,8 @@ input.addEventListener('input', () => {
   }
 });
 form.addEventListener('submit', handleSearch);
+
+// Initialize the persisted controls and recent-city shortcuts.
+unitToggle.addEventListener('click', toggleTemperatureUnit);
+updateUnitToggle();
+renderRecentCities();

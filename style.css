@@ -62,3 +62,18 @@ input:disabled { opacity: .7; }
   .forecast-card { padding: 14px; }
   .forecast-card dl { font-size: .95rem; }
 }
+
+/* Bonus controls: recent-city shortcuts and persistent temperature unit. */
+#recent-cities { background: white; padding: 16px 20px; border-radius: 16px; margin-bottom: 16px; }
+#recent-list { display: flex; flex-wrap: wrap; gap: 8px; }
+#recent-list button { background: #e7f2fc; color: #17324d; max-width: 100%; overflow-wrap: anywhere; }
+.unit-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+.unit-controls button { background: white; color: #17324d; border: 1px solid #a9bfd3; }
+#unit-toggle:focus-visible { outline: 3px solid #e29b39; outline-offset: 2px; }
+/* Clearly distinguish stale weather from a fresh cache hit. */
+#message.stale { background: #fff0cf; color: #704300; }
+/* Keep optional controls inside small screens. */
+@media (width < 600px) {
+  #recent-list button { width: 100%; text-align: right; }
+  .unit-controls button { max-width: 100%; }
+}

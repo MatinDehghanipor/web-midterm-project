@@ -14,6 +14,14 @@
       <label for="city-input">نام شهر</label>
       <div class="search-row"><input id="city-input" type="text" required placeholder="مثلاً تبریز یا Tabriz" autocomplete="off"><button id="search-button" type="submit">جستجو</button></div>
     </form>
+    <section id="recent-cities" hidden aria-labelledby="recent-heading">
+      <h2 id="recent-heading">شهرهای اخیر</h2>
+      <div id="recent-list"></div>
+    </section>
+    <div class="unit-controls">
+      <span>واحد دما</span>
+      <button id="unit-toggle" type="button" aria-pressed="false">تغییر به فارنهایت (°F)</button>
+    </div>
     <p id="message" role="status" aria-live="polite" hidden></p>
     <section id="city-results" hidden><h2>شهر مورد نظر را انتخاب کنید</h2><ul id="city-list"></ul></section>
     <section id="current-weather" class="weather-card" aria-label="هوای فعلی" hidden>
