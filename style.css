@@ -57,3 +57,83 @@ body {
   .search-controls { flex-direction: column; }
   .forecast-grid { grid-template-columns: 1fr; }
 }
+
+/* طراحی نهایی پایه: رنگ‌ها، فاصله‌ها و نمایش مناسب متن فارسی. */
+:root { --ink: #142a42; --muted: #64758a; --brand: #1677c7; --line: #e4eaf2; }
+body { background: linear-gradient(160deg, #e9f5ff 0, #f5f8fc 360px, #f5f8fc 100%); color: var(--ink); }
+.container { width: min(100% - 40px, 1180px); margin: 42px auto 60px; }
+.page-header { margin-bottom: 30px; }
+.eyebrow { color: var(--brand); font-size: .85rem; font-weight: bold; }
+.page-header h1 { margin: 4px 0 0; font-size: clamp(2rem, 4vw, 2.8rem); }
+.panel { border-color: var(--line); border-radius: 22px; padding: 26px; box-shadow: 0 12px 35px #1c3f650b; }
+.search-panel { max-width: 800px; margin-inline: auto; }
+.search-form label { font-size: .92rem; font-weight: bold; }
+.search-controls input { background: #f9fbfe; border-color: #cbd9e8; outline: none; }
+.search-controls input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px #1677c724; }
+.search-controls button { background: var(--brand); font-weight: bold; }
+.search-controls button:hover { background: #0e609f; }
+.search-controls button:focus-visible { outline: 3px solid #ffbd52; outline-offset: 3px; }
+.search-hint { color: var(--muted); font-size: .8rem; margin: 10px 0 0; }
+.status-message { color: #9c4a16; }
+#city-results { display: grid; gap: 8px; }
+.city-result { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; text-align: right; background: #f8fbff; cursor: pointer; }
+
+/* برچسب داده نمونه تا پیش از فعال شدن API. */
+.demo-notice { max-width: 800px; margin: 0 auto 22px; padding: 9px 16px; border: 1px solid #d5e7fa; border-radius: 12px; background: #edf6ff; color: #285d8c; text-align: center; font-size: .84rem; }
+
+/* کارت اصلی هوا: تفاوت روز و شب از طریق کلاس CSS. */
+.weather-card { padding: 34px 40px; border: none; color: #fff; overflow: hidden; background: linear-gradient(125deg, #1689d8, #54b9e8); box-shadow: 0 20px 36px #1476be2e; }
+.weather-card.is-night { background: linear-gradient(125deg, #182f59, #3c537b); box-shadow: 0 20px 36px #172b4d2a; }
+.current-top, .current-bottom { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+.current-top { border-bottom: 1px solid #ffffff50; padding-bottom: 18px; }
+.weather-kicker { font-size: .88rem; opacity: .92; }
+.city-name { font-size: clamp(1.7rem, 3vw, 2.3rem) !important; margin: 2px 0 0 !important; }
+.city-name span { font-size: .7em; font-weight: normal; opacity: .9; }
+.weather-description { margin: 0; opacity: .95; }
+.weather-icon { font-size: clamp(4rem, 8vw, 6.2rem); line-height: 1.1; flex-shrink: 0; }
+.current-bottom { padding-top: 18px; }
+.temperature { font-size: clamp(3rem, 6vw, 4.5rem); font-weight: bold; line-height: 1.2; margin: 0; }
+.feels-like { margin: 6px 0 0; font-size: .92rem; }
+.feels-like span { display: inline-block; }
+.weather-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-width: 320px; }
+.detail { background: #ffffff29; padding: 14px 18px; border-radius: 15px; display: flex; flex-direction: column; }
+.detail span { font-size: .82rem; opacity: .9; }
+.detail strong { font-size: 1rem; white-space: nowrap; }
+
+/* هفت کارت پیش‌بینی با Grid؛ در دسکتاپ یک ردیف. */
+.section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 8px 0 15px; }
+.section-heading h2 { font-size: 1.3rem; margin: 0; }
+.section-heading > span { color: var(--muted); font-size: .85rem; }
+.forecast-grid { gap: 12px; }
+.forecast-card { min-width: 0; text-align: center; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 17px 7px; box-shadow: 0 8px 20px #1e52790b; }
+.forecast-card h3 { margin: 0; font-size: .87rem; }
+.forecast-icon { display: block; font-size: 2.4rem; margin: 10px 0 0; line-height: 1.5; }
+.forecast-condition { margin: 0 0 11px; color: var(--muted); font-size: .76rem; min-height: 26px; }
+.forecast-temperatures { display: flex; justify-content: center; align-items: center; gap: 9px; margin: 0; }
+.forecast-temperatures span { color: #8798a9; }
+.precipitation { border-top: 1px solid #eef2f6; padding-top: 11px; margin: 12px 0 0; color: #3e739e; font-size: .76rem; }
+.data-source-message { font-size: .8rem; text-align: center; }
+
+/* تبلت: شکستن ردیف کارت‌ها برای جلوگیری از کارت‌های بیش از حد باریک. */
+@media (min-width: 600px) and (max-width: 950px) {
+  .forecast-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* موبایل: فرم و کارت‌ها ستونی و بدون اسکرول افقی. */
+@media (max-width: 599px) {
+  .container { width: min(100% - 24px, 1180px); margin: 20px auto 35px; }
+  .panel { padding: 18px; border-radius: 17px; }
+  .search-controls button { width: 100%; }
+  .weather-card { padding: 23px; }
+  .weather-icon { font-size: 3.8rem; }
+  .current-bottom { flex-direction: column; align-items: stretch; }
+  .weather-details { min-width: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .detail { padding: 12px 8px; }
+  .detail strong { white-space: normal; font-size: .85rem; }
+  .forecast-card { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px 12px; text-align: right; padding: 12px 16px; }
+  .forecast-card h3 { grid-column: 1; }
+  .forecast-icon { grid-column: 2; grid-row: 1 / 3; margin: 0; font-size: 2.2rem; }
+  .forecast-condition { grid-column: 1; margin: 0; min-height: 0; }
+  .forecast-temperatures { grid-column: 3; grid-row: 1; justify-content: flex-end; }
+  .precipitation { grid-column: 3; grid-row: 2; border: 0; padding: 0; margin: 0; text-align: left; }
+}

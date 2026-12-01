@@ -11,19 +11,21 @@
   <body>
     <main class="container">
       <header class="page-header">
+        <span class="eyebrow">پیش‌بینی ساده و سریع</span>
         <h1>هوای شهر من</h1>
         <p>وضعیت فعلی هوا و پیش‌بینی هفت روز آینده</p>
       </header>
 
-      <section class="panel" aria-labelledby="search-heading">
+      <section class="panel search-panel" aria-labelledby="search-heading">
         <h2 id="search-heading">جستجوی شهر</h2>
         <form id="search-form" class="search-form" novalidate>
           <label for="city-input">نام شهر</label>
           <div class="search-controls">
             <input id="city-input" name="city" type="search" placeholder="مثلاً تبریز یا Tabriz" autocomplete="off" required />
-            <button id="search-button" type="submit">جستجو</button>
+            <button id="search-button" type="submit">جستجوی هوا</button>
           </div>
         </form>
+        <p class="search-hint">نام شهر را به فارسی یا انگلیسی بنویسید.</p>
         <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
         <div id="recent-cities" hidden></div>
       </section>
@@ -33,13 +35,41 @@
         <div id="city-results"></div>
       </section>
 
-      <section id="weather-section" aria-label="اطلاعات هواشناسی" hidden>
-        <article id="current-weather" class="panel weather-card" aria-label="هوای فعلی"></article>
+      <section id="weather-section" aria-label="اطلاعات هواشناسی">
+        <p class="demo-notice">پیش‌نمایش طراحی با اطلاعات نمونه — داده زنده در مراحل بعدی فعال می‌شود.</p>
+        <article id="current-weather" class="panel weather-card is-day" aria-label="هوای فعلی">
+          <div class="current-top">
+            <div>
+              <span class="weather-kicker">وضعیت فعلی هوا</span>
+              <h2 class="city-name">تهران <span>، ایران</span></h2>
+              <p class="weather-description">صاف و آفتابی</p>
+            </div>
+            <div class="weather-icon" role="img" aria-label="آفتابی">☀️</div>
+          </div>
+          <div class="current-bottom">
+            <div class="temperature-group">
+              <p class="temperature" dir="ltr">24°C</p>
+              <p class="feels-like">دمای احساسی: <span dir="ltr">26°C</span></p>
+            </div>
+            <div class="weather-details">
+              <div class="detail"><span>رطوبت</span><strong>۳۵٪</strong></div>
+              <div class="detail"><span>سرعت باد</span><strong>۱۲ کیلومتر/ساعت</strong></div>
+            </div>
+          </div>
+        </article>
         <section class="forecast-section" aria-labelledby="forecast-heading">
-          <h2 id="forecast-heading">پیش‌بینی هفت‌روزه</h2>
-          <div id="forecast-list" class="forecast-grid"></div>
+          <div class="section-heading"><h2 id="forecast-heading">پیش‌بینی هفت‌روزه</h2><span>۷ روز آینده</span></div>
+          <div id="forecast-list" class="forecast-grid">
+            <article class="forecast-card"><h3>امروز</h3><span class="forecast-icon" role="img" aria-label="صاف">☀️</span><p class="forecast-condition">صاف</p><p class="forecast-temperatures"><strong>۲۶°</strong><span>۱۴°</span></p><p class="precipitation">💧 ۰٪ بارش</p></article>
+            <article class="forecast-card"><h3>چهارشنبه</h3><span class="forecast-icon" role="img" aria-label="کمی ابری">🌤️</span><p class="forecast-condition">کمی ابری</p><p class="forecast-temperatures"><strong>۲۴°</strong><span>۱۳°</span></p><p class="precipitation">💧 ۱۰٪ بارش</p></article>
+            <article class="forecast-card"><h3>پنجشنبه</h3><span class="forecast-icon" role="img" aria-label="ابری">☁️</span><p class="forecast-condition">ابری</p><p class="forecast-temperatures"><strong>۲۲°</strong><span>۱۲°</span></p><p class="precipitation">💧 ۲۰٪ بارش</p></article>
+            <article class="forecast-card"><h3>جمعه</h3><span class="forecast-icon" role="img" aria-label="بارانی">🌧️</span><p class="forecast-condition">بارانی</p><p class="forecast-temperatures"><strong>۲۰°</strong><span>۱۰°</span></p><p class="precipitation">💧 ۷۰٪ بارش</p></article>
+            <article class="forecast-card"><h3>شنبه</h3><span class="forecast-icon" role="img" aria-label="رگبار باران">🌦️</span><p class="forecast-condition">رگبار باران</p><p class="forecast-temperatures"><strong>۲۱°</strong><span>۱۱°</span></p><p class="precipitation">💧 ۵۰٪ بارش</p></article>
+            <article class="forecast-card"><h3>یکشنبه</h3><span class="forecast-icon" role="img" aria-label="کمی ابری">🌤️</span><p class="forecast-condition">کمی ابری</p><p class="forecast-temperatures"><strong>۲۳°</strong><span>۱۲°</span></p><p class="precipitation">💧 ۱۰٪ بارش</p></article>
+            <article class="forecast-card"><h3>دوشنبه</h3><span class="forecast-icon" role="img" aria-label="صاف">☀️</span><p class="forecast-condition">صاف</p><p class="forecast-temperatures"><strong>۲۵°</strong><span>۱۴°</span></p><p class="precipitation">💧 ۰٪ بارش</p></article>
+          </div>
         </section>
-        <p id="data-source-message" class="data-source-message"></p>
+        <p id="data-source-message" class="data-source-message">اعداد بالا صرفاً نمونه‌ای برای نمایش ظاهر صفحه هستند.</p>
       </section>
     </main>
   </body>
