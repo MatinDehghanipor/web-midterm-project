@@ -1,0 +1,59 @@
+/* پایه صفحه: فونت خوانا، راست‌به‌چپ و جلوگیری از سرریز افقی. */
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #f2f6fb;
+  color: #172b4d;
+  font-family: Tahoma, Arial, sans-serif;
+  line-height: 1.8;
+}
+.container { width: min(100% - 32px, 1180px); margin: 32px auto; }
+.page-header { text-align: center; margin-bottom: 28px; }
+.page-header h1 { margin-bottom: 0; }
+.page-header p { color: #52657b; }
+
+/* پنل‌ها و فرم جستجو: ساختار اولیه تا مرحله طراحی کامل. */
+.panel {
+  background: #fff;
+  border: 1px solid #dfe7f1;
+  border-radius: 18px;
+  padding: 24px;
+  margin-bottom: 22px;
+}
+.panel h2 { margin-top: 0; font-size: 1.15rem; }
+.search-form label { display: block; margin-bottom: 8px; }
+.search-controls { display: flex; gap: 12px; }
+.search-controls input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #aebed0;
+  border-radius: 10px;
+  font: inherit;
+}
+.search-controls button {
+  padding: 10px 24px;
+  border: 0;
+  border-radius: 10px;
+  background: #2161b5;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+.search-controls button:disabled { opacity: .6; cursor: wait; }
+.status-message:empty { display: none; }
+.status-message { margin-bottom: 0; color: #425b76; }
+
+/* جایگاه کارت اصلی و پیش‌بینی؛ محتوای پویا در مراحل بعد اضافه می‌شود. */
+.weather-card.is-night { background: #1d2b46; color: #fff; }
+.forecast-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; }
+.data-source-message { font-size: .85rem; color: #52657b; }
+[hidden] { display: none !important; }
+
+/* چیدمان موبایل: در عرض کمتر از ۶۰۰ پیکسل کارت‌ها ستونی می‌شوند. */
+@media (max-width: 599px) {
+  .container { width: min(100% - 24px, 1180px); margin: 18px auto; }
+  .panel { padding: 16px; }
+  .search-controls { flex-direction: column; }
+  .forecast-grid { grid-template-columns: 1fr; }
+}

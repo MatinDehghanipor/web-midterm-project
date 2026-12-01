@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="نمایش وضعیت فعلی هوا و پیش‌بینی هفت‌روزه شهرها" />
+    <title>هوای شهر من</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <main class="container">
+      <header class="page-header">
+        <h1>هوای شهر من</h1>
+        <p>وضعیت فعلی هوا و پیش‌بینی هفت روز آینده</p>
+      </header>
+
+      <section class="panel" aria-labelledby="search-heading">
+        <h2 id="search-heading">جستجوی شهر</h2>
+        <form id="search-form" class="search-form" novalidate>
+          <label for="city-input">نام شهر</label>
+          <div class="search-controls">
+            <input id="city-input" name="city" type="search" placeholder="مثلاً تبریز یا Tabriz" autocomplete="off" required />
+            <button id="search-button" type="submit">جستجو</button>
+          </div>
+        </form>
+        <p id="status-message" class="status-message" role="status" aria-live="polite"></p>
+        <div id="recent-cities" hidden></div>
+      </section>
+
+      <section id="city-results-section" class="panel" aria-labelledby="city-results-heading" hidden>
+        <h2 id="city-results-heading">انتخاب شهر</h2>
+        <div id="city-results"></div>
+      </section>
+
+      <section id="weather-section" aria-label="اطلاعات هواشناسی" hidden>
+        <article id="current-weather" class="panel weather-card" aria-label="هوای فعلی"></article>
+        <section class="forecast-section" aria-labelledby="forecast-heading">
+          <h2 id="forecast-heading">پیش‌بینی هفت‌روزه</h2>
+          <div id="forecast-list" class="forecast-grid"></div>
+        </section>
+        <p id="data-source-message" class="data-source-message"></p>
+      </section>
+    </main>
+  </body>
+</html>
