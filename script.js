@@ -8,6 +8,8 @@ const currentCard = document.querySelector('#current-weather');
 const forecastSection = document.querySelector('#forecast');
 const forecastList = document.querySelector('#forecast-list');
 let selectedCity = null;
+const CACHE_TTL = 30 * 60 * 1000;
+const CACHE_PREFIX = 'weather:v1:';
 
 // Shared WMO code mapping for current weather and daily forecast cards.
 const weatherGroups = [
@@ -74,8 +76,42 @@ async function fetchWeather(lat, lon) {
   const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
   if (!response.ok) throw new Error('Forecast request failed');
   const data = await response.json();
-  if (!data.current || ![0, 1].includes(data.current.is_day)) throw new Error('Invalid weather response');
+  if (!isValidWeatherData(data)) throw new Error('Invalid weather response');
   return data;
+}
+
+// Build a stable cache key from the selected city's coordinates, not its name.
+function getCacheKey(lat, lon) {
+  return `${CACHE_PREFIX}${lat},${lon}`;
+}
+
+// Check the fields required by both weather renderers before using a cached response.
+function isValidWeatherData(data) {
+  const fields = ['time', 'weather_code', 'temperature_2m_max', 'temperature_2m_min', 'precipitation_probability_max'];
+  return !!data?.current && [0, 1].includes(data.current.is_day) &&
+    fields.every(field => Array.isArray(data.daily?.[field]) && data.daily[field].length >= 7);
+}
+
+// Read a valid cache entry and calculate its age; storage failures count as misses.
+function getCachedWeather(lat, lon) {
+  try {
+    const entry = JSON.parse(localStorage.getItem(getCacheKey(lat, lon)));
+    if (!entry || !Number.isFinite(entry.timestamp) || !isValidWeatherData(entry.data)) return null;
+    const age = Date.now() - entry.timestamp;
+    if (age < 0 || age >= CACHE_TTL) return null;
+    return { data: entry.data, ageMinutes: Math.floor(age / 60000) };
+  } catch (error) {
+    return null;
+  }
+}
+
+// Save a successful forecast response without breaking the app if storage is unavailable.
+function saveCachedWeather(lat, lon, data) {
+  try {
+    localStorage.setItem(getCacheKey(lat, lon), JSON.stringify({ timestamp: Date.now(), data }));
+  } catch (error) {
+    // Weather remains usable even if storage is blocked or full.
+  }
 }
 
 // Format a finite value with its unit without treating zero as missing.
@@ -157,10 +193,17 @@ async function selectCity(city) {
   setLoading(true);
   showMessage('در حال دریافت وضعیت هوا…');
   try {
-    const data = await fetchWeather(city.latitude, city.longitude);
+    const { latitude, longitude } = city;
+    const cached = getCachedWeather(latitude, longitude);
+    const data = cached ? cached.data : await fetchWeather(latitude, longitude);
     renderForecast(data);
     renderCurrentWeather(city, data);
-    showMessage();
+    if (cached) {
+      showMessage(`داده از حافظه موقت آمده است؛ ${cached.ageMinutes.toLocaleString('fa-IR')} دقیقه پیش دریافت شده.`, 'cache');
+    } else {
+      saveCachedWeather(latitude, longitude, data);
+      showMessage();
+    }
   } catch (error) {
     showMessage('دریافت وضعیت هوا ناموفق بود. دوباره تلاش کنید.', 'error');
   } finally {

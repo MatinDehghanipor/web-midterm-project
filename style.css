@@ -18,6 +18,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid #e29b39; outline-
 #city-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 #city-list button { width: 100%; text-align: right; background: #e7f2fc; color: #17324d; }
 #message { padding: 12px; border-radius: 10px; background: #e0edf8; }
+/* Cache-hit status message */
+#message.cache { background: #e2f3e8; color: #205b3b; }
 #message.error { background: #fce4e4; color: #842323; }
 /* Current weather: daylight and night backgrounds */
 .weather-card { background: linear-gradient(135deg, #1766a5, #287eb2); color: white; border-radius: 20px; padding: 24px; margin-bottom: 24px; }
