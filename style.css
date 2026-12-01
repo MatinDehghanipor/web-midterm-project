@@ -47,7 +47,7 @@ input:disabled { opacity: .7; }
 .weather-main { flex-wrap: wrap; text-align: center; }
 .weather-main > div { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 /* Intermediate widths: keep forecast cards readable */
-@media (min-width: 600px) and (max-width: 899px) {
+@media (600px <= width < 900px) {
   .forecast-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 /* Mobile layout: one forecast card per row and a stacked search form */
@@ -77,3 +77,6 @@ input:disabled { opacity: .7; }
   #recent-list button { width: 100%; text-align: right; }
   .unit-controls button { max-width: 100%; }
 }
+
+/* Allow long headings and control labels to wrap on narrow screens. */
+header, .unit-controls button { overflow-wrap: anywhere; min-width: 0; }

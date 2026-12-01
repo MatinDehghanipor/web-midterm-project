@@ -176,7 +176,7 @@ async function searchCities(name) {
   if (!data || typeof data !== 'object' || Array.isArray(data) || data.error) throw new Error('Invalid search response');
   if (data.results === undefined) return [];
   if (!Array.isArray(data.results)) throw new Error('Invalid search results');
-  return data.results.filter(city => city && typeof city.name === 'string' &&
+  return data.results.filter(city => city && typeof city.name === 'string' && city.name.trim() &&
     Number.isFinite(city.latitude) && Math.abs(city.latitude) <= 90 &&
     Number.isFinite(city.longitude) && Math.abs(city.longitude) <= 180).slice(0, 5);
 }
@@ -277,6 +277,20 @@ function getDayName(date, index, stale = false) {
   });
 }
 
+// Compare the forecast's first date with today's date in the city's timezone.
+function isForecastForToday(data) {
+  try {
+    if (!data.timezone) return true;
+    const today = new Intl.DateTimeFormat('en-CA', {
+      timeZone: data.timezone, year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(new Date());
+    const parts = Object.fromEntries(today.map(part => [part.type, part.value]));
+    return data.daily.time[0] === `${parts.year}-${parts.month}-${parts.day}`;
+  } catch (error) {
+    return false;
+  }
+}
+
 // Build seven daily cards from the parallel arrays returned by Open-Meteo.
 function renderForecast(data, stale = false) {
   const daily = data.daily;
@@ -345,9 +359,11 @@ async function selectCity(city, fromSearch = false) {
         data = stale.data;
       }
     }
-    renderForecast(data, Boolean(stale));
+    // A cached forecast can cross midnight in the selected city's timezone.
+    const historicalDates = Boolean(stale) || !isForecastForToday(data);
+    renderForecast(data, historicalDates);
     renderCurrentWeather(city, data);
-    displayedStale = Boolean(stale);
+    displayedStale = historicalDates;
     displayedWeather = data;
     if (stale) {
       showMessage(`دادهٔ قدیمی؛ به‌روزرسانی ناموفق بود. اطلاعات ${stale.ageMinutes.toLocaleString('fa-IR')} دقیقه پیش نمایش داده می‌شود.`, 'stale');
@@ -374,6 +390,11 @@ async function handleSearch(event) {
   if (isLoading) return;
   const name = input.value.trim();
   if (!name) {
+    // Do not leave old weather visible after replacing its cache warning.
+    clearWeather();
+    selectedCity = null;
+    results.hidden = true;
+    cityList.replaceChildren();
     showMessage('لطفاً نام شهر را وارد کنید.', 'error');
     input.setAttribute('aria-invalid', 'true');
     input.focus();
