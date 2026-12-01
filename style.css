@@ -77,6 +77,12 @@ body { background: linear-gradient(160deg, #e9f5ff 0, #f5f8fc 360px, #f5f8fc 100
 .status-message { color: #9c4a16; }
 #city-results { display: grid; gap: 8px; }
 .city-result { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; text-align: right; background: #f8fbff; cursor: pointer; }
+.city-result { display: flex; flex-direction: column; gap: 2px; color: var(--ink); transition: border-color .2s, background .2s; }
+.city-result:hover, .city-result:focus-visible { background: #edf6ff; border-color: var(--brand); outline-offset: 2px; }
+.city-result-location { color: var(--muted); font-size: .85rem; }
+.status-message[data-type="success"] { color: #167347; }
+.status-message[data-type="error"] { color: #ac3e2d; }
+.status-message[data-type="info"] { color: #345b83; }
 
 /* برچسب داده نمونه تا پیش از فعال شدن API. */
 .demo-notice { max-width: 800px; margin: 0 auto 22px; padding: 9px 16px; border: 1px solid #d5e7fa; border-radius: 12px; background: #edf6ff; color: #285d8c; text-align: center; font-size: .84rem; }
