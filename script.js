@@ -1,115 +1,140 @@
-"use strict";
-
-// عناصر فرم، پیام‌ها و فهرست نتایج جستجو را نگهداری می‌کند.
-const searchForm = document.querySelector("#search-form");
-const cityInput = document.querySelector("#city-input");
-const searchButton = document.querySelector("#search-button");
-const statusMessage = document.querySelector("#status-message");
-const cityResultsSection = document.querySelector("#city-results-section");
-const cityResults = document.querySelector("#city-results");
-const weatherSection = document.querySelector("#weather-section");
-
+const form = document.querySelector('#search-form');
+const input = document.querySelector('#city-input');
+const searchButton = document.querySelector('#search-button');
+const message = document.querySelector('#message');
+const results = document.querySelector('#city-results');
+const cityList = document.querySelector('#city-list');
+const currentCard = document.querySelector('#current-weather');
 let selectedCity = null;
-let isSearching = false;
 
-// یک پیام مناسب را در صفحه و بدون استفاده از alert نشان می‌دهد.
-function showMessage(message, type = "info") {
-  statusMessage.textContent = message;
-  statusMessage.dataset.type = type;
+// Shared WMO code mapping for current weather and future daily cards.
+const weatherGroups = [
+  [[0], 'صاف', '☀️'], [[1, 2], 'کمی ابری', '⛅'], [[3], 'ابری', '☁️'],
+  [[45, 48], 'مه', '🌫️'], [[51, 53, 55, 56, 57], 'نم‌نم باران', '🌦️'],
+  [[61, 63, 65, 66, 67], 'باران', '🌧️'], [[71, 73, 75, 77], 'برف', '❄️'],
+  [[80, 81, 82], 'رگبار باران', '🌧️'], [[85, 86], 'رگبار برف', '🌨️'],
+  [[95, 96, 99], 'رعد و برق', '⛈️']
+];
+
+// Return a Persian description and icon, including unknown codes.
+function getWeatherInfo(code) {
+  const group = weatherGroups.find(([codes]) => codes.includes(code));
+  return group ? { description: group[1], icon: group[2] } : { description: 'نامشخص', icon: '❔' };
 }
 
-// هنگام ارسال درخواست، دکمه جستجو را غیرفعال می‌کند.
+// Show or clear an inline status message.
+function showMessage(text = '', type = '') {
+  message.textContent = text;
+  message.className = type;
+  message.hidden = !text;
+}
+
+// Prevent duplicate requests while either API is pending.
 function setLoading(loading) {
-  isSearching = loading;
   searchButton.disabled = loading;
-  searchButton.textContent = loading ? "در حال جستجو..." : "جستجوی هوا";
-  searchForm.setAttribute("aria-busy", String(loading));
+  searchButton.textContent = loading ? 'در حال دریافت…' : 'جستجو';
+  cityList.querySelectorAll('button').forEach(button => { button.disabled = loading; });
 }
 
-// نتایج جستجوی قبلی را پاک می‌کند و فهرست را می‌بندد.
-function clearCityResults() {
-  cityResults.replaceChildren();
-  cityResultsSection.hidden = true;
-}
-
-// نام شهر را برای سرویس مکان‌یابی Open-Meteo ارسال می‌کند.
+// Retrieve up to five matching cities in Persian.
 async function searchCities(name) {
-  const params = new URLSearchParams({ name, count: "5", language: "fa" });
-  const url = `https://geocoding-api.open-meteo.com/v1/search?${params}`;
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Geocoding request failed: ${response.status}`);
+  const params = new URLSearchParams({ name, count: '5', language: 'fa' });
+  const response = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${params}`);
+  if (!response.ok) throw new Error('Geocoding request failed');
   const data = await response.json();
-  return Array.isArray(data.results) ? data.results : [];
+  return Array.isArray(data.results) ? data.results.slice(0, 5) : [];
 }
 
-// شهر انتخاب‌شده و مختصاتش را برای مرحله دریافت هوا نگه می‌دارد.
-function selectCity(city) {
-  selectedCity = {
-    id: city.id,
-    name: city.name,
-    admin1: city.admin1 ?? "",
-    country: city.country ?? "",
-    latitude: city.latitude,
-    longitude: city.longitude,
-    timezone: city.timezone ?? "",
-  };
-  clearCityResults();
-  cityInput.value = city.name;
-  showMessage(`شهر «${city.name}${city.country ? `، ${city.country}` : ""}» انتخاب شد. دریافت آب‌وهوا در مرحله بعد فعال می‌شود.`, "success");
-}
-
-// برای هر شهر یک دکمه قابل انتخاب همراه استان و کشور می‌سازد.
+// Display matching city names safely using textContent.
 function renderCityResults(cities) {
-  clearCityResults();
-  const fragment = document.createDocumentFragment();
+  cityList.replaceChildren();
   for (const city of cities) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "city-result";
-    const name = document.createElement("strong");
-    name.textContent = city.name;
-    const location = document.createElement("span");
-    location.className = "city-result-location";
-    location.textContent = [city.admin1, city.country].filter(Boolean).join("، ") || "موقعیت نامشخص";
-    button.append(name, location);
-    button.addEventListener("click", () => selectCity(city));
-    fragment.append(button);
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = [city.name, city.admin1, city.country].filter(Boolean).join('، ');
+    // Start the forecast request for the chosen result.
+    button.addEventListener('click', () => selectCity(city));
+    item.append(button);
+    cityList.append(item);
   }
-  cityResults.append(fragment);
-  cityResultsSection.hidden = false;
+  results.hidden = false;
 }
 
-// ارسال فرم را کنترل و تعداد نتایج جستجو را مدیریت می‌کند.
-async function handleSearchSubmit(event) {
-  event.preventDefault();
-  if (isSearching) return;
-  const name = cityInput.value.trim();
-  clearCityResults();
-  if (!name) {
-    showMessage("لطفاً نام شهر را وارد کنید.", "error");
-    cityInput.focus();
-    return;
-  }
-  selectedCity = null;
-  weatherSection.hidden = true; // اطلاعات نمونه به‌جای داده واقعی نمایش داده نشود.
+// Request current and daily weather in one call, as specified in the assignment.
+async function fetchWeather(lat, lon) {
+  const params = new URLSearchParams({
+    latitude: lat, longitude: lon,
+    current: 'temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+    timezone: 'auto', forecast_days: '7'
+  });
+  const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
+  if (!response.ok) throw new Error('Forecast request failed');
+  const data = await response.json();
+  if (!data.current || ![0, 1].includes(data.current.is_day)) throw new Error('Invalid weather response');
+  return data;
+}
+
+// Format a finite value with its unit without treating zero as missing.
+function formatValue(value, unit) {
+  return Number.isFinite(value) ? `${value.toLocaleString('fa-IR', { maximumFractionDigits: 1 })} ${unit}` : 'نامشخص';
+}
+
+// Fill the current weather card and switch its CSS class for nighttime.
+function renderCurrentWeather(city, data) {
+  const current = data.current;
+  const units = data.current_units || {};
+  const info = getWeatherInfo(current.weather_code);
+  document.querySelector('#city-name').textContent = [city.name, city.country].filter(Boolean).join('، ');
+  document.querySelector('#temperature').textContent = formatValue(current.temperature_2m, units.temperature_2m || '°C');
+  document.querySelector('#apparent-temperature').textContent = formatValue(current.apparent_temperature, units.apparent_temperature || '°C');
+  document.querySelector('#humidity').textContent = formatValue(current.relative_humidity_2m, units.relative_humidity_2m || '%');
+  document.querySelector('#wind-speed').textContent = formatValue(current.wind_speed_10m, units.wind_speed_10m || 'km/h');
+  document.querySelector('#weather-description').textContent = info.description;
+  document.querySelector('#weather-icon').textContent = info.icon;
+  currentCard.classList.toggle('night', current.is_day === 0);
+  currentCard.hidden = false;
+}
+
+// Fetch and render weather after a city is selected.
+async function selectCity(city) {
+  selectedCity = city;
+  results.hidden = true;
+  currentCard.hidden = true;
   setLoading(true);
-  showMessage("در حال جستجوی شهر...", "info");
+  showMessage('در حال دریافت وضعیت هوا…');
   try {
-    const cities = await searchCities(name);
-    if (cities.length === 0) {
-      showMessage("شهری با این نام پیدا نشد.", "error");
-    } else if (cities.length === 1) {
-      selectCity(cities[0]);
-    } else {
-      renderCityResults(cities);
-      showMessage("چند شهر پیدا شد؛ لطفاً شهر موردنظر را انتخاب کنید.", "info");
-    }
+    const data = await fetchWeather(city.latitude, city.longitude);
+    renderCurrentWeather(city, data);
+    showMessage();
   } catch (error) {
-    console.error("خطا در جستجوی شهر:", error);
-    showMessage("ارتباط با سرویس جستجوی شهر برقرار نشد. لطفاً دوباره تلاش کنید.", "error");
+    showMessage('دریافت وضعیت هوا ناموفق بود. دوباره تلاش کنید.', 'error');
   } finally {
     setLoading(false);
   }
 }
 
-searchForm.addEventListener("submit", handleSearchSubmit);
+// Handle form submission without refreshing the page.
+async function handleSearch(event) {
+  event.preventDefault();
+  if (searchButton.disabled) return;
+  const name = input.value.trim();
+  if (!name) { showMessage('لطفاً نام شهر را وارد کنید.', 'error'); return; }
+  results.hidden = true;
+  currentCard.hidden = true;
+  selectedCity = null;
+  setLoading(true);
+  showMessage('در حال جستجوی شهر…');
+  try {
+    const cities = await searchCities(name);
+    if (!cities.length) showMessage('شهری با این نام پیدا نشد', 'error');
+    else if (cities.length === 1) await selectCity(cities[0]);
+    else { renderCityResults(cities); showMessage(); }
+  } catch (error) {
+    showMessage('جستجوی شهر ناموفق بود. اتصال اینترنت را بررسی کنید.', 'error');
+  } finally {
+    setLoading(false);
+  }
+}
+form.addEventListener('submit', handleSearch);
