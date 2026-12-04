@@ -47,8 +47,8 @@ function loadRecentCities() {
   const seen = new Set();
   return saved.filter(city => {
     if (!city || typeof city.name !== 'string' || !city.name.trim() ||
-        !Number.isFinite(city.latitude) || Math.abs(city.latitude) > 90 ||
-        !Number.isFinite(city.longitude) || Math.abs(city.longitude) > 180) return false;
+      !Number.isFinite(city.latitude) || Math.abs(city.latitude) > 90 ||
+      !Number.isFinite(city.longitude) || Math.abs(city.longitude) > 180) return false;
     const key = getCacheKey(city.latitude, city.longitude);
     if (seen.has(key)) return false;
     seen.add(key);

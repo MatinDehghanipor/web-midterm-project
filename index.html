@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,12 +8,17 @@
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
 </head>
+
 <body>
   <main class="container">
-    <header><h1>هوای شهر من</h1><p>وضعیت آب‌وهوای شهر مورد نظر خود را ببینید.</p></header>
+    <header>
+      <h1>هوای شهر من</h1>
+      <p>وضعیت آب‌وهوای شهر مورد نظر خود را ببینید.</p>
+    </header>
     <form id="search-form" novalidate aria-busy="false">
       <label for="city-input">نام شهر</label>
-      <div class="search-row"><input id="city-input" type="text" required placeholder="مثلاً تبریز یا Tabriz" autocomplete="off"><button id="search-button" type="submit">جستجو</button></div>
+      <div class="search-row"><input id="city-input" type="text" required placeholder="مثلاً تبریز یا Tabriz"
+          autocomplete="off"><button id="search-button" type="submit">جستجو</button></div>
     </form>
     <section id="recent-cities" hidden aria-labelledby="recent-heading">
       <h2 id="recent-heading">شهرهای اخیر</h2>
@@ -23,13 +29,38 @@
       <button id="unit-toggle" type="button" aria-pressed="false">تغییر به فارنهایت (°F)</button>
     </div>
     <p id="message" role="status" aria-live="polite" hidden></p>
-    <section id="city-results" hidden><h2>شهر مورد نظر را انتخاب کنید</h2><ul id="city-list"></ul></section>
+    <section id="city-results" hidden>
+      <h2>شهر مورد نظر را انتخاب کنید</h2>
+      <ul id="city-list"></ul>
+    </section>
     <section id="current-weather" class="weather-card" aria-label="هوای فعلی" hidden>
       <h2 id="city-name"></h2>
-      <div class="weather-main"><span id="weather-icon" aria-hidden="true"></span><div><div id="temperature" class="temperature"></div><p id="weather-description"></p></div></div>
-      <dl class="weather-details"><div><dt>دمای احساسی</dt><dd id="apparent-temperature"></dd></div><div><dt>رطوبت</dt><dd id="humidity"></dd></div><div><dt>سرعت باد</dt><dd id="wind-speed"></dd></div></dl>
+      <div class="weather-main"><span id="weather-icon" aria-hidden="true"></span>
+        <div>
+          <div id="temperature" class="temperature"></div>
+          <p id="weather-description"></p>
+        </div>
+      </div>
+      <dl class="weather-details">
+        <div>
+          <dt>دمای احساسی</dt>
+          <dd id="apparent-temperature"></dd>
+        </div>
+        <div>
+          <dt>رطوبت</dt>
+          <dd id="humidity"></dd>
+        </div>
+        <div>
+          <dt>سرعت باد</dt>
+          <dd id="wind-speed"></dd>
+        </div>
+      </dl>
     </section>
-    <section id="forecast" hidden><h2>پیش‌بینی هفت روز</h2><div id="forecast-list" class="forecast-grid"></div></section>
+    <section id="forecast" hidden>
+      <h2>پیش‌بینی هفت روز</h2>
+      <div id="forecast-list" class="forecast-grid"></div>
+    </section>
   </main>
 </body>
+
 </html>
